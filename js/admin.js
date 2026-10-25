@@ -839,10 +839,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!button) return;
             if (!await window.klasikConfirm?.('Delete this customer feedback?', 'Delete feedback')) return;
             button.disabled = true;
-            const { error } = await supabase.from(table).delete().eq('id', button.dataset.id);
+            const { data: deletedRows, error } = await supabase
+                .from(table)
+                .delete()
+                .eq('id', button.dataset.id)
+                .select('id');
             if (error) {
                 console.error(`Could not delete ${table} row.`, error);
                 window.klasikNotify?.(`Could not delete feedback: ${error.message}`, 'error');
+                button.disabled = false;
+                return;
+            }
+            if (!deletedRows?.length) {
+                window.klasikNotify?.('Feedback was not deleted. Check that your account has admin access and the database delete policy is installed.', 'error');
                 button.disabled = false;
                 return;
             }
